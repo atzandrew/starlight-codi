@@ -14,7 +14,7 @@ CORE    := third_party/cmsis_core
 LVGL    := third_party/lvgl
 
 CPU     := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
-DEFS    := -DSTM32L4R9xx -DUSE_HAL_DRIVER -DLV_CONF_INCLUDE_SIMPLE
+DEFS    := -DSTM32L4R9xx -DUSE_HAL_DRIVER -DLV_CONF_INCLUDE_SIMPLE $(EXTRA_DEFS)
 INCS    := -Iinc -I$(HAL)/Inc -I$(DEVICE)/Include -I$(CORE)/Include -I$(LVGL)
 CFLAGS  := $(CPU) $(DEFS) $(INCS) -O2 -g3 -std=gnu11 -Wall -Wextra \
            -ffunction-sections -fdata-sections -fno-common -MMD -MP

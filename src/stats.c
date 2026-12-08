@@ -1,7 +1,7 @@
 /* starlight-codi: frame timing for speed work (DWT cycle counter, 120 MHz).
  *
  * Per frame, from LVGL display events and the DSI interrupts:
- *   wait    FLUSH_WAIT_START..FINISH   waiting for the previous frame to go out
+ *   wait    LVGL FLUSH_WAIT_START..FINISH plus panel_present() waits
  *   sync    REFR_START..RENDER_START   minus wait: copying areas between buffers
  *   render  RENDER_START..RENDER_READY drawing the frame
  *   frame   REFR_START..REFR_READY     whole LVGL refresh
@@ -115,12 +115,17 @@ void stats_dsi_start(void)
 	log_event('S', t_dsi);
 }
 
-void HAL_DSI_TearingEffectCallback(DSI_HandleTypeDef *h)
+void stats_te(void)
 {
-	(void)h;
 	t_te = now();
 	log_event('T', t_te);
 	add(S_TE, t_te - t_dsi);
+}
+
+/* Time panel_present() spent waiting before it could queue the frame. */
+void stats_present_wait(uint32_t cycles)
+{
+	add(S_WAIT, cycles);
 }
 
 void stats_dsi_end(void)

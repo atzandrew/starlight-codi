@@ -14,6 +14,7 @@ uint16_t panel_fb[PANEL_WIDTH * PANEL_HEIGHT] __attribute__((section(".framebuff
 uint16_t panel_fb2[PANEL_WIDTH * PANEL_HEIGHT] __attribute__((section(".framebuffer2"), aligned(8)));
 
 static volatile bool refresh_busy;
+static const void *volatile pending;   /* frame waiting for the next TE */
 
 static void dcs1(uint8_t reg, uint8_t val)
 {
@@ -252,20 +253,58 @@ void panel_set_brightness(uint8_t level)
 	dcs1(0x51, level);
 }
 
-void panel_refresh(const void *fb)
+/* Start sending fb. Called with no transfer in progress (LTDC idle).
+ * Buffer switch as the stock application does it (emWin hook 0x080bd448,
+ * case 9): DSI wrapper off, layer change, wrapper on, LTDC immediate reload,
+ * then refresh. Without the wrapper toggle the new address is not used and
+ * LTDC keeps reading the old buffer. */
+static void start_refresh(const void *fb)
 {
 	refresh_busy = true;
-	/* The previous transfer has finished, so LTDC is idle: switch buffers now. */
-	if (LTDC_Layer1->CFBAR != (uint32_t)fb)
-		HAL_LTDC_SetAddress(&hltdc, (uint32_t)fb, 0);
+	__HAL_DSI_WRAPPER_DISABLE(&hdsi);
+	LTDC_Layer1->CFBAR = (uint32_t)fb;
+	__HAL_DSI_WRAPPER_ENABLE(&hdsi);
+	LTDC->SRCR = LTDC_SRCR_IMR;
 	stats_dsi_start();
 	if (HAL_DSI_Refresh(&hdsi) != HAL_OK)
 		refresh_busy = false;
 }
 
+/* Queue a finished frame for the panel and return as soon as the caller may
+ * draw into the other buffer. With two buffers that is the moment no
+ * transfer is running or waiting: from then on only fb is (or will be) read
+ * by LTDC.
+ *   PANEL_TE_SYNC 0: start the transfer at once.
+ *   PANEL_TE_SYNC 1: start it at the next tearing-effect pulse, so the
+ *                    10.3 ms write stays ahead of the 17.3 ms panel scan. */
+void panel_present(const void *fb)
+{
+	uint32_t t0 = DWT->CYCCNT;
+
+	while (refresh_busy || pending)
+		;
+	stats_present_wait(DWT->CYCCNT - t0);
+#if PANEL_TE_SYNC
+	pending = fb;
+#else
+	start_refresh(fb);
+#endif
+}
+
 bool panel_refresh_busy(void)
 {
-	return refresh_busy;
+	return refresh_busy || pending;
+}
+
+void HAL_DSI_TearingEffectCallback(DSI_HandleTypeDef *h)
+{
+	(void)h;
+	stats_te();
+	if (pending && !refresh_busy) {
+		const void *fb = pending;
+		pending = NULL;
+		start_refresh(fb);
+	}
 }
 
 void HAL_DSI_EndOfRefreshCallback(DSI_HandleTypeDef *h)
@@ -273,7 +312,6 @@ void HAL_DSI_EndOfRefreshCallback(DSI_HandleTypeDef *h)
 	(void)h;
 	stats_dsi_end();
 	refresh_busy = false;
-	panel_refresh_done_hook();
 }
 
 /* LVGL's DMA2D unit polls for completion; only clear stray flags here. */

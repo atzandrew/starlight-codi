@@ -15,19 +15,14 @@ void stats_attach(lv_display_t *d);
 static lv_obj_t *touch_label;
 static lv_obj_t *cursor;
 
-void panel_refresh_done_hook(void)
-{
-	if (disp)
-		lv_display_flush_ready(disp);
-}
-
 static void flush(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 {
 	(void)area;
-		if (lv_display_flush_is_last(d))
-		panel_refresh(px);        /* flush_ready comes from the end-of-refresh IRQ */
-	else
-		lv_display_flush_ready(d);
+		/* panel_present() returns once LVGL may draw into the other buffer, so
+	 * LVGL never has to wait for the transfer itself. */
+	if (lv_display_flush_is_last(d))
+		panel_present(px);
+	lv_display_flush_ready(d);
 }
 
 /* Scripted drag for repeatable speed measurements (host cmd 242): a finger
@@ -119,7 +114,7 @@ void ui_init(bool touch_ok)
 	lv_obj_set_style_text_color(scr, lv_color_hex(0xC0C0C0), 0);
 
 	lv_obj_t *title = lv_label_create(scr);
-	lv_label_set_text(title, "starlight-codi B4a");
+	lv_label_set_text(title, "starlight-codi B4c2");
 	lv_obj_set_style_text_color(title, lv_color_hex(0x808080), 0);
 	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 

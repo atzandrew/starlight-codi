@@ -7,7 +7,7 @@
  *
  * Answers:
  *   cmd 0 (protocol version)  -> cmd 3, u8 major 0, u8 minor 1 (stock values)
- *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B4a"
+ *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B4c2"
  *   cmd 240 (timing, debug)   -> cmd 240, text line from stats_report()
  *   cmd 241 (DSI log, debug)  -> cmd 241, text from stats_dump_log()
  *   cmd 242 (scripted drag)   -> cmd 242 ack; u32 seconds, default 30 */
@@ -123,7 +123,7 @@ static void handle(uint32_t cmd, const uint8_t *payload, uint32_t len)
 		break;
 	}
 	case 1:
-		send_string(2, "CODI:starlight-B4a");
+		send_string(2, "CODI:starlight-B4c2");
 		break;
 	case 240: {
 		static char line[200];
