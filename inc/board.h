@@ -41,6 +41,7 @@ int stats_dump_log(char *buf, int size);
 
 /* ui.c */
 void ui_init(bool touch_ok);
+void ui_bench_start(uint32_t seconds);
 
 void fatal(void);
 

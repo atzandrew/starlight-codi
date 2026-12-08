@@ -7,9 +7,10 @@
  *
  * Answers:
  *   cmd 0 (protocol version)  -> cmd 3, u8 major 0, u8 minor 1 (stock values)
- *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B3t2"
+ *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B3t3"
  *   cmd 240 (timing, debug)   -> cmd 240, text line from stats_report()
- *   cmd 241 (DSI log, debug)  -> cmd 241, text from stats_dump_log() */
+ *   cmd 241 (DSI log, debug)  -> cmd 241, text from stats_dump_log()
+ *   cmd 242 (scripted drag)   -> cmd 242 ack; u32 seconds, default 30 */
 #include "board.h"
 #include <string.h>
 
@@ -115,9 +116,6 @@ static void send_string(uint32_t cmd, const char *s)
 
 static void handle(uint32_t cmd, const uint8_t *payload, uint32_t len)
 {
-	(void)payload;
-	(void)len;
-
 	switch (cmd) {
 	case 0: {
 		static const uint8_t ver[2] = {0, 1};
@@ -125,7 +123,7 @@ static void handle(uint32_t cmd, const uint8_t *payload, uint32_t len)
 		break;
 	}
 	case 1:
-		send_string(2, "CODI:starlight-B3t2");
+		send_string(2, "CODI:starlight-B3t3");
 		break;
 	case 240: {
 		static char line[200];
@@ -133,6 +131,10 @@ static void handle(uint32_t cmd, const uint8_t *payload, uint32_t len)
 		send(240, (const uint8_t *)line, n);
 		break;
 	}
+	case 242:   /* scripted drag; optional u32 seconds, default 30 */
+		ui_bench_start(len >= 4 ? get32(payload) : 30);
+		send(242, NULL, 0);
+		break;
 	case 241: {
 		static char line[900];
 		int n = stats_dump_log(line, sizeof(line));

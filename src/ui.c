@@ -1,4 +1,4 @@
-/* starlight-codi: B3 test screen (same as B2; DMA2D + double buffer).
+/* starlight-codi: test screen (B2 layout; DMA2D + double buffer; scripted drag).
  * - title and a touch read-out (chip ID, raw x/y) at the top
  * - a scrollable list of 40 rows to drag with a finger (smoothness test)
  * - a ring that follows the raw touch point (mapping test)
@@ -30,12 +30,53 @@ static void flush(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 		lv_display_flush_ready(d);
 }
 
+/* Scripted drag for repeatable speed measurements (host cmd 242): a finger
+ * pressed at x=120, y=400 moves up 300 px and back at 600 px/s, without
+ * lifting, until the time is up. Real touch is ignored meanwhile. */
+static uint32_t bench_start, bench_ms;
+
+void ui_bench_start(uint32_t seconds)
+{
+	bench_start = HAL_GetTick();
+	bench_ms = seconds * 1000;
+}
+
+static bool bench_point(uint16_t *x, uint16_t *y)
+{
+	uint32_t t = HAL_GetTick() - bench_start;
+
+	if (bench_ms == 0)
+		return false;
+	if (t >= bench_ms) {
+		bench_ms = 0;
+		return false;
+	}
+	uint32_t phase = t % 1000;   /* 500 ms up, 500 ms down */
+	uint32_t off = phase < 500 ? phase * 300 / 500 : (1000 - phase) * 300 / 500;
+	*x = 120;
+	*y = (uint16_t)(400 - off);
+	return true;
+}
+
 static void indev_read(lv_indev_t *indev, lv_indev_data_t *data)
 {
 	static uint16_t shown_x = 0xFFFF, shown_y = 0xFFFF;
+	static bool was_bench;
 	uint16_t x, y;
-	bool down = touch_read(&x, &y);
+	bool down;
 	(void)indev;
+
+	if (bench_point(&x, &y)) {
+		down = true;
+		was_bench = true;
+	} else if (was_bench) {
+		down = false;   /* lift the scripted finger once */
+		x = shown_x;
+		y = shown_y;
+		was_bench = false;
+	} else {
+		down = touch_read(&x, &y);
+	}
 
 	if (x >= PANEL_WIDTH)
 		x = PANEL_WIDTH - 1;
@@ -78,7 +119,7 @@ void ui_init(bool touch_ok)
 	lv_obj_set_style_text_color(scr, lv_color_hex(0xC0C0C0), 0);
 
 	lv_obj_t *title = lv_label_create(scr);
-	lv_label_set_text(title, "starlight-codi B3t2");
+	lv_label_set_text(title, "starlight-codi B3t3");
 	lv_obj_set_style_text_color(title, lv_color_hex(0x808080), 0);
 	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 
