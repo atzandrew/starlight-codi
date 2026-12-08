@@ -37,6 +37,7 @@ void stats_init(void);
 void stats_dsi_start(void);
 void stats_dsi_end(void);
 int stats_report(char *buf, int size);
+int stats_dump_log(char *buf, int size);
 
 /* ui.c */
 void ui_init(bool touch_ok);

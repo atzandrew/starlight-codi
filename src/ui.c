@@ -78,7 +78,7 @@ void ui_init(bool touch_ok)
 	lv_obj_set_style_text_color(scr, lv_color_hex(0xC0C0C0), 0);
 
 	lv_obj_t *title = lv_label_create(scr);
-	lv_label_set_text(title, "starlight-codi B3t");
+	lv_label_set_text(title, "starlight-codi B3t2");
 	lv_obj_set_style_text_color(title, lv_color_hex(0x808080), 0);
 	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 

@@ -7,8 +7,9 @@
  *
  * Answers:
  *   cmd 0 (protocol version)  -> cmd 3, u8 major 0, u8 minor 1 (stock values)
- *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B3t"
- *   cmd 240 (timing, debug)   -> cmd 240, text line from stats_report() */
+ *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B3t2"
+ *   cmd 240 (timing, debug)   -> cmd 240, text line from stats_report()
+ *   cmd 241 (DSI log, debug)  -> cmd 241, text from stats_dump_log() */
 #include "board.h"
 #include <string.h>
 
@@ -99,7 +100,7 @@ static void send(uint32_t cmd, const uint8_t *payload, uint32_t len)
 	put32(hdr + 12, 0);
 	HAL_UART_Transmit(&huart, hdr, sizeof(hdr), 100);
 	if (len)
-		HAL_UART_Transmit(&huart, (uint8_t *)payload, len, 100);
+		HAL_UART_Transmit(&huart, (uint8_t *)payload, len, 500);
 }
 
 static void send_string(uint32_t cmd, const char *s)
@@ -124,12 +125,18 @@ static void handle(uint32_t cmd, const uint8_t *payload, uint32_t len)
 		break;
 	}
 	case 1:
-		send_string(2, "CODI:starlight-B3t");
+		send_string(2, "CODI:starlight-B3t2");
 		break;
 	case 240: {
 		static char line[200];
 		int n = stats_report(line, sizeof(line));
 		send(240, (const uint8_t *)line, n);
+		break;
+	}
+	case 241: {
+		static char line[900];
+		int n = stats_dump_log(line, sizeof(line));
+		send(241, (const uint8_t *)line, n);
 		break;
 	}
 	default:

@@ -7,7 +7,8 @@
  *   frame   REFR_START..REFR_READY     whole LVGL refresh
  *   te      DSI refresh start..TE      waiting for the panel's tearing-effect line
  *   xfer    TE..end of refresh         sending the frame over DSI
- * The host reads the sums with cmd 240; reading resets them. */
+ * The host reads the sums with cmd 240 and the raw DSI event log with cmd 241;
+ * reading resets them. */
 #include "board.h"
 #include "lvgl.h"
 #include <stdio.h>
@@ -25,6 +26,35 @@ static uint32_t window_start;
 static inline uint32_t now(void)
 {
 	return DWT->CYCCNT;
+}
+
+/* Raw DSI event log: 'S' refresh start, 'T' tearing effect, 'E' end of refresh. */
+#define LOG_N 64
+static struct { char kind; uint32_t t; } log_ring[LOG_N];
+static volatile uint32_t log_pos;
+
+static void log_event(char kind, uint32_t t)
+{
+	uint32_t i = log_pos++ % LOG_N;
+	log_ring[i].kind = kind;
+	log_ring[i].t = t;
+}
+
+/* Text dump of the logged events, oldest first: kind and microseconds since
+ * the previous event. Clears the log. */
+int stats_dump_log(char *buf, int size)
+{
+	uint32_t end = log_pos, start = end > LOG_N ? end - LOG_N : 0, prev = 0;
+	int n = 0;
+
+	for (uint32_t i = start; i < end && n < size - 12; i++) {
+		uint32_t t = log_ring[i % LOG_N].t;
+		n += snprintf(buf + n, size - n, "%c%lu ", log_ring[i % LOG_N].kind,
+			      (unsigned long)(i == start ? 0 : (t - prev) / 120));
+		prev = t;
+	}
+	log_pos = 0;
+	return n;
 }
 
 static void add(int k, uint32_t cycles)
@@ -82,18 +112,22 @@ void stats_attach(lv_display_t *d)
 void stats_dsi_start(void)
 {
 	t_dsi = now();
+	log_event('S', t_dsi);
 }
 
 void HAL_DSI_TearingEffectCallback(DSI_HandleTypeDef *h)
 {
 	(void)h;
 	t_te = now();
+	log_event('T', t_te);
 	add(S_TE, t_te - t_dsi);
 }
 
 void stats_dsi_end(void)
 {
-	add(S_XFER, now() - t_te);
+	uint32_t t = now();
+	log_event('E', t);
+	add(S_XFER, t - t_te);
 }
 
 /* One text line: "ms=<window> wait=<n>/<avg us>/<max us> ..." */
