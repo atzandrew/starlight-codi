@@ -258,6 +258,7 @@ void panel_refresh(const void *fb)
 	/* The previous transfer has finished, so LTDC is idle: switch buffers now. */
 	if (LTDC_Layer1->CFBAR != (uint32_t)fb)
 		HAL_LTDC_SetAddress(&hltdc, (uint32_t)fb, 0);
+	stats_dsi_start();
 	if (HAL_DSI_Refresh(&hdsi) != HAL_OK)
 		refresh_busy = false;
 }
@@ -270,6 +271,7 @@ bool panel_refresh_busy(void)
 void HAL_DSI_EndOfRefreshCallback(DSI_HandleTypeDef *h)
 {
 	(void)h;
+	stats_dsi_end();
 	refresh_busy = false;
 	panel_refresh_done_hook();
 }

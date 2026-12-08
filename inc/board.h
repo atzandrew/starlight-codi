@@ -32,6 +32,12 @@ bool touch_init(void);
 uint8_t touch_chip_id(void);
 bool touch_read(uint16_t *x, uint16_t *y);  /* raw controller coordinates */
 
+/* stats.c */
+void stats_init(void);
+void stats_dsi_start(void);
+void stats_dsi_end(void);
+int stats_report(char *buf, int size);
+
 /* ui.c */
 void ui_init(bool touch_ok);
 

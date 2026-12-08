@@ -5,9 +5,10 @@
  *   "X!X!" | u32 total length | u32 command | u32 sequence | payload
  * Strings are u32 length + bytes + NUL. Frames from the MCU carry sequence 0.
  *
- * B3 answers only:
+ * Answers:
  *   cmd 0 (protocol version)  -> cmd 3, u8 major 0, u8 minor 1 (stock values)
- *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B3" */
+ *   cmd 1 (firmware version)  -> cmd 2, string "CODI:starlight-B3t"
+ *   cmd 240 (timing, debug)   -> cmd 240, text line from stats_report() */
 #include "board.h"
 #include <string.h>
 
@@ -123,8 +124,14 @@ static void handle(uint32_t cmd, const uint8_t *payload, uint32_t len)
 		break;
 	}
 	case 1:
-		send_string(2, "CODI:starlight-B3");
+		send_string(2, "CODI:starlight-B3t");
 		break;
+	case 240: {
+		static char line[200];
+		int n = stats_report(line, sizeof(line));
+		send(240, (const uint8_t *)line, n);
+		break;
+	}
 	default:
 		break;
 	}

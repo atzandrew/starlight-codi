@@ -11,6 +11,7 @@
 #include <stdio.h>
 
 static lv_display_t *disp;
+void stats_attach(lv_display_t *d);
 static lv_obj_t *touch_label;
 static lv_obj_t *cursor;
 
@@ -69,6 +70,7 @@ void ui_init(bool touch_ok)
 	lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
 	lv_display_set_buffers(disp, panel_fb, panel_fb2, sizeof(panel_fb), LV_DISPLAY_RENDER_MODE_DIRECT);
 	lv_display_set_flush_cb(disp, flush);
+	stats_attach(disp);
 
 	lv_obj_t *scr = lv_screen_active();
 	lv_obj_set_style_bg_color(scr, lv_color_black(), 0);
@@ -76,7 +78,7 @@ void ui_init(bool touch_ok)
 	lv_obj_set_style_text_color(scr, lv_color_hex(0xC0C0C0), 0);
 
 	lv_obj_t *title = lv_label_create(scr);
-	lv_label_set_text(title, "starlight-codi B3");
+	lv_label_set_text(title, "starlight-codi B3t");
 	lv_obj_set_style_text_color(title, lv_color_hex(0x808080), 0);
 	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 

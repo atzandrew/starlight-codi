@@ -30,6 +30,7 @@ int main(void)
 	__enable_irq();
 
 	HAL_Init();
+	stats_init();
 	clock_init();
 	link_init();
 	panel_init();
