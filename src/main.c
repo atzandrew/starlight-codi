@@ -1,7 +1,7 @@
-/* starlight-codi: B1 bring-up image.
+/* starlight-codi: B2 bring-up image.
  * Clocks, panel and host link set up as the stock application does; a simple
- * uptime screen; replies to protocol/version queries. No watchdog, no sleep,
- * no touch, and none of the stock non-display duties yet. */
+ * touch test screen; replies to protocol/version queries. No watchdog, no sleep,
+ * and none of the stock non-display duties yet. */
 #include "board.h"
 #include "lvgl.h"
 
@@ -34,7 +34,8 @@ int main(void)
 	link_init();
 	panel_init();
 	panel_set_brightness(0x80);
-	ui_init();
+	bool touch_ok = touch_init();
+	ui_init(touch_ok);
 
 	for (;;) {
 		link_poll();

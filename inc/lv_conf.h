@@ -11,10 +11,15 @@
 #define LV_MEM_SIZE             (64 * 1024U)
 
 #define LV_USE_OS               LV_OS_NONE
-#define LV_DEF_REFR_PERIOD      33
+#define LV_DEF_REFR_PERIOD      16
 #define LV_DPI_DEF              200
 
 #define LV_USE_LOG              0
+
+/* Frame rate and CPU load overlay (B2 measurement) */
+#define LV_USE_SYSMON           1
+#define LV_USE_PERF_MONITOR     1
+#define LV_USE_PERF_MONITOR_POS LV_ALIGN_BOTTOM_RIGHT
 #define LV_USE_ASSERT_NULL          1
 #define LV_USE_ASSERT_MALLOC        1
 

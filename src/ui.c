@@ -1,12 +1,17 @@
-/* starlight-codi: B1 bring-up screen. Black background, a small title and an
- * uptime counter that changes once a second. LVGL renders straight into the
- * panel frame buffer; each finished frame is pushed with one DSI refresh. */
+/* starlight-codi: B2 test screen.
+ * - title and a touch read-out (chip ID, raw x/y) at the top
+ * - a scrollable list of 40 rows to drag with a finger (smoothness test)
+ * - a ring that follows the raw touch point (mapping test)
+ * - LVGL's FPS/CPU overlay in the bottom right corner
+ * LVGL renders straight into the panel frame buffer; each finished frame is
+ * pushed with one DSI refresh. */
 #include "board.h"
 #include "lvgl.h"
 #include <stdio.h>
 
 static lv_display_t *disp;
-static lv_obj_t *uptime;
+static lv_obj_t *touch_label;
+static lv_obj_t *cursor;
 
 void panel_refresh_done_hook(void)
 {
@@ -24,18 +29,39 @@ static void flush(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 		lv_display_flush_ready(d);
 }
 
-static void tick(lv_timer_t *t)
+static void indev_read(lv_indev_t *indev, lv_indev_data_t *data)
 {
-	char buf[16];
-	uint32_t s = HAL_GetTick() / 1000;
-	(void)t;
+	static uint16_t shown_x = 0xFFFF, shown_y = 0xFFFF;
+	uint16_t x, y;
+	bool down = touch_read(&x, &y);
+	(void)indev;
 
-	snprintf(buf, sizeof(buf), "%02lu:%02lu", (unsigned long)(s / 60 % 100), (unsigned long)(s % 60));
-	lv_label_set_text(uptime, buf);
+	if (x >= PANEL_WIDTH)
+		x = PANEL_WIDTH - 1;
+	if (y >= PANEL_HEIGHT)
+		y = PANEL_HEIGHT - 1;
+	data->point.x = x;
+	data->point.y = y;
+	data->state = down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+
+	if (down && (x != shown_x || y != shown_y)) {
+		char buf[40];
+		snprintf(buf, sizeof(buf), "touch %02X  x %3u  y %3u", touch_chip_id(), x, y);
+		lv_label_set_text(touch_label, buf);
+		lv_obj_set_pos(cursor, x - 20, y - 20);
+		shown_x = x;
+		shown_y = y;
+	}
+	if (down)
+		lv_obj_remove_flag(cursor, LV_OBJ_FLAG_HIDDEN);
+	else
+		lv_obj_add_flag(cursor, LV_OBJ_FLAG_HIDDEN);
 }
 
-void ui_init(void)
+void ui_init(bool touch_ok)
 {
+	char buf[40];
+
 	lv_init();
 	lv_tick_set_cb(HAL_GetTick);
 
@@ -47,18 +73,53 @@ void ui_init(void)
 	lv_obj_t *scr = lv_screen_active();
 	lv_obj_set_style_bg_color(scr, lv_color_black(), 0);
 	lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+	lv_obj_set_style_text_color(scr, lv_color_hex(0xC0C0C0), 0);
 
 	lv_obj_t *title = lv_label_create(scr);
-	lv_label_set_text(title, "starlight-codi B1");
+	lv_label_set_text(title, "starlight-codi B2");
 	lv_obj_set_style_text_color(title, lv_color_hex(0x808080), 0);
-	lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
-	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
+	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 
-	uptime = lv_label_create(scr);
-	lv_obj_set_style_text_color(uptime, lv_color_hex(0xC0C0C0), 0);
-	lv_obj_set_style_text_font(uptime, &lv_font_montserrat_48, 0);
-	lv_obj_align(uptime, LV_ALIGN_CENTER, 0, 0);
+	touch_label = lv_label_create(scr);
+	if (touch_ok)
+		snprintf(buf, sizeof(buf), "touch %02X  ready", touch_chip_id());
+	else
+		snprintf(buf, sizeof(buf), "touch NOT FOUND (id %02X)", touch_chip_id());
+	lv_label_set_text(touch_label, buf);
+	lv_obj_align(touch_label, LV_ALIGN_TOP_MID, 0, 36);
 
-	tick(NULL);
-	lv_timer_create(tick, 1000, NULL);
+	lv_obj_t *list = lv_obj_create(scr);
+	lv_obj_set_size(list, PANEL_WIDTH, PANEL_HEIGHT - 70);
+	lv_obj_align(list, LV_ALIGN_BOTTOM_MID, 0, 0);
+	lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
+	lv_obj_set_style_bg_color(list, lv_color_black(), 0);
+	lv_obj_set_style_border_width(list, 0, 0);
+	lv_obj_set_style_pad_row(list, 6, 0);
+	for (int i = 1; i <= 40; i++) {
+		lv_obj_t *row = lv_obj_create(list);
+		lv_obj_set_size(row, lv_pct(100), 48);
+		lv_obj_set_style_bg_color(row, lv_color_hex(i % 2 ? 0x202838 : 0x182030), 0);
+		lv_obj_set_style_border_width(row, 0, 0);
+		lv_obj_set_style_radius(row, 8, 0);
+		lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+		lv_obj_t *t = lv_label_create(row);
+		snprintf(buf, sizeof(buf), "Row %d", i);
+		lv_label_set_text(t, buf);
+		lv_obj_center(t);
+	}
+
+	cursor = lv_obj_create(lv_layer_top());
+	lv_obj_set_size(cursor, 40, 40);
+	lv_obj_set_style_radius(cursor, LV_RADIUS_CIRCLE, 0);
+	lv_obj_set_style_bg_opa(cursor, LV_OPA_TRANSP, 0);
+	lv_obj_set_style_border_color(cursor, lv_color_hex(0x40A0FF), 0);
+	lv_obj_set_style_border_width(cursor, 3, 0);
+	lv_obj_remove_flag(cursor, LV_OBJ_FLAG_CLICKABLE);
+	lv_obj_add_flag(cursor, LV_OBJ_FLAG_HIDDEN);
+
+	if (touch_ok) {
+		lv_indev_t *in = lv_indev_create();
+		lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
+		lv_indev_set_read_cb(in, indev_read);
+	}
 }

@@ -25,7 +25,8 @@ HAL_SRCS := stm32l4xx_hal.c stm32l4xx_hal_cortex.c stm32l4xx_hal_rcc.c \
             stm32l4xx_hal_rcc_ex.c stm32l4xx_hal_pwr.c stm32l4xx_hal_pwr_ex.c \
             stm32l4xx_hal_gpio.c stm32l4xx_hal_dma.c stm32l4xx_hal_flash.c \
             stm32l4xx_hal_flash_ex.c stm32l4xx_hal_dsi.c stm32l4xx_hal_ltdc.c \
-            stm32l4xx_hal_uart.c stm32l4xx_hal_uart_ex.c
+            stm32l4xx_hal_uart.c stm32l4xx_hal_uart_ex.c \
+            stm32l4xx_hal_i2c.c stm32l4xx_hal_i2c_ex.c
 
 SRCS := $(wildcard src/*.c) \
         $(DEVICE)/Source/Templates/system_stm32l4xx.c \

@@ -26,8 +26,13 @@ void panel_refresh_done_hook(void);  /* called from the DSI end-of-refresh IRQ *
 void link_init(void);
 void link_poll(void);
 
+/* touch.c */
+bool touch_init(void);
+uint8_t touch_chip_id(void);
+bool touch_read(uint16_t *x, uint16_t *y);  /* raw controller coordinates */
+
 /* ui.c */
-void ui_init(void);
+void ui_init(bool touch_ok);
 
 void fatal(void);
 
