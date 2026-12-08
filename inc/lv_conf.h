@@ -1,9 +1,9 @@
-/* starlight-codi: LVGL 9.2 configuration. Anything not set here keeps the
+/* starlight-codi: LVGL 9.6 configuration. Anything not set here keeps the
  * LVGL default from lv_conf_internal.h. */
 #ifndef LV_CONF_H
 #define LV_CONF_H
 
-#define LV_COLOR_DEPTH 16
+#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 
 #define LV_USE_STDLIB_MALLOC    LV_STDLIB_BUILTIN
 #define LV_USE_STDLIB_STRING    LV_STDLIB_BUILTIN
@@ -15,6 +15,11 @@
 #define LV_DPI_DEF              200
 
 #define LV_USE_LOG              0
+
+/* STM32 DMA2D for fills and image blits (polled, no OS) */
+#define LV_USE_DRAW_DMA2D           1
+#define LV_DRAW_DMA2D_HAL_INCLUDE   "stm32l4xx_hal.h"
+#define LV_USE_DRAW_DMA2D_INTERRUPT 0
 
 /* Frame rate and CPU load overlay (B2 measurement) */
 #define LV_USE_SYSMON           1

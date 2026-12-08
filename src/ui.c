@@ -1,10 +1,11 @@
-/* starlight-codi: B2 test screen.
+/* starlight-codi: B3 test screen (same as B2; DMA2D + double buffer).
  * - title and a touch read-out (chip ID, raw x/y) at the top
  * - a scrollable list of 40 rows to drag with a finger (smoothness test)
  * - a ring that follows the raw touch point (mapping test)
  * - LVGL's FPS/CPU overlay in the bottom right corner
- * LVGL renders straight into the panel frame buffer; each finished frame is
- * pushed with one DSI refresh. */
+ * LVGL renders straight into one of two frame buffers (direct mode); each
+ * finished frame is shown by pointing LTDC at it and doing one DSI refresh,
+ * while LVGL draws the next frame into the other buffer. */
 #include "board.h"
 #include "lvgl.h"
 #include <stdio.h>
@@ -22,9 +23,8 @@ void panel_refresh_done_hook(void)
 static void flush(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 {
 	(void)area;
-	(void)px;
-	if (lv_display_flush_is_last(d))
-		panel_refresh();          /* flush_ready comes from the end-of-refresh IRQ */
+		if (lv_display_flush_is_last(d))
+		panel_refresh(px);        /* flush_ready comes from the end-of-refresh IRQ */
 	else
 		lv_display_flush_ready(d);
 }
@@ -53,9 +53,9 @@ static void indev_read(lv_indev_t *indev, lv_indev_data_t *data)
 		shown_y = y;
 	}
 	if (down)
-		lv_obj_remove_flag(cursor, LV_OBJ_FLAG_HIDDEN);
+		lv_obj_set_hidden(cursor, false);
 	else
-		lv_obj_add_flag(cursor, LV_OBJ_FLAG_HIDDEN);
+		lv_obj_set_hidden(cursor, true);
 }
 
 void ui_init(bool touch_ok)
@@ -67,7 +67,7 @@ void ui_init(bool touch_ok)
 
 	disp = lv_display_create(PANEL_WIDTH, PANEL_HEIGHT);
 	lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
-	lv_display_set_buffers(disp, panel_fb, NULL, sizeof(panel_fb), LV_DISPLAY_RENDER_MODE_DIRECT);
+	lv_display_set_buffers(disp, panel_fb, panel_fb2, sizeof(panel_fb), LV_DISPLAY_RENDER_MODE_DIRECT);
 	lv_display_set_flush_cb(disp, flush);
 
 	lv_obj_t *scr = lv_screen_active();
@@ -76,7 +76,7 @@ void ui_init(bool touch_ok)
 	lv_obj_set_style_text_color(scr, lv_color_hex(0xC0C0C0), 0);
 
 	lv_obj_t *title = lv_label_create(scr);
-	lv_label_set_text(title, "starlight-codi B2");
+	lv_label_set_text(title, "starlight-codi B3");
 	lv_obj_set_style_text_color(title, lv_color_hex(0x808080), 0);
 	lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
 
@@ -101,7 +101,7 @@ void ui_init(bool touch_ok)
 		lv_obj_set_style_bg_color(row, lv_color_hex(i % 2 ? 0x202838 : 0x182030), 0);
 		lv_obj_set_style_border_width(row, 0, 0);
 		lv_obj_set_style_radius(row, 8, 0);
-		lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+		lv_obj_set_scrollable(row, false);
 		lv_obj_t *t = lv_label_create(row);
 		snprintf(buf, sizeof(buf), "Row %d", i);
 		lv_label_set_text(t, buf);
@@ -114,8 +114,8 @@ void ui_init(bool touch_ok)
 	lv_obj_set_style_bg_opa(cursor, LV_OPA_TRANSP, 0);
 	lv_obj_set_style_border_color(cursor, lv_color_hex(0x40A0FF), 0);
 	lv_obj_set_style_border_width(cursor, 3, 0);
-	lv_obj_remove_flag(cursor, LV_OBJ_FLAG_CLICKABLE);
-	lv_obj_add_flag(cursor, LV_OBJ_FLAG_HIDDEN);
+	lv_obj_set_clickable(cursor, false);
+	lv_obj_set_hidden(cursor, true);
 
 	if (touch_ok) {
 		lv_indev_t *in = lv_indev_create();

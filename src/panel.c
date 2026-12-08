@@ -11,6 +11,7 @@
 DSI_HandleTypeDef hdsi;
 LTDC_HandleTypeDef hltdc;
 uint16_t panel_fb[PANEL_WIDTH * PANEL_HEIGHT] __attribute__((section(".framebuffer"), aligned(8)));
+uint16_t panel_fb2[PANEL_WIDTH * PANEL_HEIGHT] __attribute__((section(".framebuffer2"), aligned(8)));
 
 static volatile bool refresh_busy;
 
@@ -214,7 +215,7 @@ void panel_init(void)
 	__HAL_RCC_DMA2D_RELEASE_RESET();
 
 	for (unsigned i = 0; i < PANEL_WIDTH * PANEL_HEIGHT; i++)
-		panel_fb[i] = 0;
+		panel_fb[i] = panel_fb2[i] = 0;
 
 	panel_power_on();
 	ltdc_init();
@@ -251,9 +252,12 @@ void panel_set_brightness(uint8_t level)
 	dcs1(0x51, level);
 }
 
-void panel_refresh(void)
+void panel_refresh(const void *fb)
 {
 	refresh_busy = true;
+	/* The previous transfer has finished, so LTDC is idle: switch buffers now. */
+	if (LTDC_Layer1->CFBAR != (uint32_t)fb)
+		HAL_LTDC_SetAddress(&hltdc, (uint32_t)fb, 0);
 	if (HAL_DSI_Refresh(&hdsi) != HAL_OK)
 		refresh_busy = false;
 }
@@ -268,6 +272,12 @@ void HAL_DSI_EndOfRefreshCallback(DSI_HandleTypeDef *h)
 	(void)h;
 	refresh_busy = false;
 	panel_refresh_done_hook();
+}
+
+/* LVGL's DMA2D unit polls for completion; only clear stray flags here. */
+void DMA2D_IRQHandler(void)
+{
+	DMA2D->IFCR = 0x3F;
 }
 
 void DSI_IRQHandler(void)

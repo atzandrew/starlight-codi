@@ -16,9 +16,10 @@ void clock_init(void);
 extern DSI_HandleTypeDef hdsi;
 extern LTDC_HandleTypeDef hltdc;
 extern uint16_t panel_fb[PANEL_WIDTH * PANEL_HEIGHT];
+extern uint16_t panel_fb2[PANEL_WIDTH * PANEL_HEIGHT];
 void panel_init(void);
 void panel_set_brightness(uint8_t level);
-void panel_refresh(void);            /* start one frame transfer (waits for TE) */
+void panel_refresh(const void *fb); /* show fb: one frame transfer, waits for TE */
 bool panel_refresh_busy(void);
 void panel_refresh_done_hook(void);  /* called from the DSI end-of-refresh IRQ */
 

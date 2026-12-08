@@ -1,4 +1,4 @@
-/* starlight-codi: B2 bring-up image.
+/* starlight-codi: B3 bring-up image.
  * Clocks, panel and host link set up as the stock application does; a simple
  * touch test screen; replies to protocol/version queries. No watchdog, no sleep,
  * and none of the stock non-display duties yet. */

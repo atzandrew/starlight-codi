@@ -1,7 +1,8 @@
 /* starlight-codi: STM32L4R9AI application linked behind the stock IAP bootloader.
  * The bootloader occupies 0x08000000-0x0807FFFF and is never written.
- * RAM layout follows the stock application: frame buffer at the start of SRAM1,
- * initial stack pointer just below 0x20060000, data and bss above it. */
+ * RAM layout: frame buffer 1 at the start of SRAM, data and bss after it, the
+ * initial stack pointer just below 0x20060000 (same 128 KB block as the stock
+ * application's 0x2005F780), frame buffer 2 from 0x20060000. */
 ENTRY(Reset_Handler)
 
 _estack = 0x2005F800;
@@ -10,9 +11,10 @@ _Min_Stack_Size = 0x4000;
 MEMORY
 {
   FLASH (rx)  : ORIGIN = 0x08080000, LENGTH = 0x00180000
-  FBRAM (rw)  : ORIGIN = 0x20000000, LENGTH = 0x0005B800
+  FB1   (rw)  : ORIGIN = 0x20000000, LENGTH = 0x0003ED00
+  RAM   (rwx) : ORIGIN = 0x2003ED00, LENGTH = 0x0001CB00
   STACK (rw)  : ORIGIN = 0x2005B800, LENGTH = 0x00004000
-  RAM   (rwx) : ORIGIN = 0x20060000, LENGTH = 0x00040000
+  FB2   (rw)  : ORIGIN = 0x20060000, LENGTH = 0x00040000
 }
 
 SECTIONS
@@ -80,7 +82,13 @@ SECTIONS
   {
     . = ALIGN(8);
     *(.framebuffer)
-  } >FBRAM
+  } >FB1
+
+  .framebuffer2 (NOLOAD) :
+  {
+    . = ALIGN(8);
+    *(.framebuffer2)
+  } >FB2
 
   ._stack (NOLOAD) :
   {
